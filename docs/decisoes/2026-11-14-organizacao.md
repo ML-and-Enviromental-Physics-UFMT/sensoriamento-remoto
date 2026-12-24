@@ -13,7 +13,7 @@ O projeto passa de um caderno organizado pelos capítulos do Canty para percurso
 - `referencias/` reúne fontes e metadados. Todos os PDFs continuam ignorados pelo Git. As cópias antigas foram preservadas em `referencias/local/`; os novos livros estão em `referencias/matematica/`.
 - O plano de estudo e o modelo de diário ficam em `docs/`. As pendências correntes ficam em `docs/pendencias.md`.
 
-A [correspondência com Canty](../../referencias/canty.md) orienta quem segue o livro. O [mapa de arquivos](mapa-de-migracao.json) permite localizar materiais da árvore anterior. O plano antigo em `docs/plans/` e a visualização da proposta ficam como histórico, não como instruções de manutenção atuais.
+A [correspondência com Canty](../../referencias/canty.md) orienta quem segue o livro. O [mapa de arquivos](mapa-de-migracao.json) permite localizar materiais da árvore anterior.
 
 As páginas de LiDAR, hiperespectral, termal, sensores e aplicações são entradas para desenvolvimento. Sua existência não significa que já oferecem um curso completo.
 
