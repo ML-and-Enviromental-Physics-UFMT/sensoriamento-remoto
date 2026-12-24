@@ -5,6 +5,8 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+O histórico anterior à publicação neste repositório não é público e ainda não há tags de release aqui, por isso os títulos das versões ficam sem links de comparação.
+
 ## [Unreleased]
 
 ### Added
@@ -71,7 +73,3 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 ### Removed
 - Estrutura anterior menos padronizada (`notes/`, `code/`, `imagens/`).
 - Placeholders e arquivos vazios sem conteúdo real.
-
-[Unreleased]: https://github.com/brunomartinsmv/sensoriamento-remoto-python-estudo/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/brunomartinsmv/sensoriamento-remoto-python-estudo/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/brunomartinsmv/sensoriamento-remoto-python-estudo/releases/tag/v0.1.0
