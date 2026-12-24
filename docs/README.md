@@ -15,4 +15,4 @@
 
 - [Matemática e planejamento](decisoes/2026-11-14-matematica.md): escopo desenvolvido e verificações desta etapa.
 
-`plans/`, `arquivo/` e `visualizacoes/` preservam registros anteriores. Nomes de pasta ou instruções presentes nesses registros podem descrever a estrutura antiga. Para navegar pelo conteúdo atual, comece pelo [README](../README.md) e pela [trilha](../trilha-de-aprendizagem.md).
+`arquivo/` preserva registros anteriores. Nomes de pasta ou instruções presentes nesses registros podem descrever a estrutura antiga. Para navegar pelo conteúdo atual, comece pelo [README](../README.md) e pela [trilha](../trilha-de-aprendizagem.md).
