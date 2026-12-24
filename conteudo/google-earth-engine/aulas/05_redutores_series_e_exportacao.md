@@ -62,7 +62,31 @@ Antes de extrair uma série temporal, há duas armadilhas importantes:
 1. **Datas duplicadas entre tiles MGRS:** se o polígono cruza a borda de dois tiles Sentinel-2 (como `21LWC` e `21LXC` em Cuiabá), `filterBounds` traz duas cenas na mesma data, uma cobrindo 100% do polígono e outra cobrindo apenas parte dele. Filtrar explicitamente por `.filter(ee.Filter.eq("MGRS_TILE", "21LWC"))` (ou compor cenas da mesma data) evita linhas duplicadas na tabela e no CSV.
 2. **Não apague as datas sem observação válida na tabela:** se em uma data o polígono inteiro estava coberto por nuvens, `stats.get("NDVI_mean")` retorna nulo (`None`) e `pixels_validos` vale `0`. Preservar todos os registros na tabela deixa explícito quais passagens falharam por nuvem (como recomenda a aula de observação em [Fundamentos](../../fundamentos/aulas/03_satelites_e_observacao.md)). Filtre os nulos apenas no momento de traçar o gráfico, usando marcadores ou quebrando a linha nas lacunas para não inventar interpolação visual na estação chuvosa.
 
+Reaproveitando a máscara `SCL` e o fator de escala da [Aula 3](03_catalogo_filtros_e_nuvens.md) junto com o cálculo de NDVI da [Aula 4](04_composicoes_indices_e_visualizacao.md), montamos `colecao_ndvi` no tile `21LWC` (sem corte rígido por `CLOUDY_PIXEL_PERCENTAGE`, para preservar as datas nubladas na tabela) e aplicamos `.map()` sobre ela:
+
 ```python
+def preparar_s2_com_ndvi(imagem):
+    scl = imagem.select("SCL")
+    mascara = (
+        scl.neq(1)
+        .And(scl.neq(3))
+        .And(scl.neq(8))
+        .And(scl.neq(9))
+        .And(scl.neq(10))
+        .And(scl.neq(11))
+    )
+    opticas = imagem.select(["B2", "B3", "B4", "B8"]).multiply(0.0001).updateMask(mascara)
+    ndvi_cena = opticas.normalizedDifference(["B8", "B4"]).rename("NDVI")
+    return opticas.addBands(ndvi_cena).copyProperties(imagem, ["system:time_start"])
+
+colecao_ndvi = (
+    ee.ImageCollection("COPERNICUS/S2_SR_HARMONIZED")
+    .filterBounds(poligono)
+    .filter(ee.Filter.eq("MGRS_TILE", "21LWC"))
+    .filterDate("2024-01-01", "2025-01-01")
+    .map(preparar_s2_com_ndvi)
+)
+
 def extrair_ndvi_medio(imagem):
     stats = imagem.select("NDVI").reduceRegion(
         reducer=ee.Reducer.mean().combine(ee.Reducer.count(), sharedInputs=True),
