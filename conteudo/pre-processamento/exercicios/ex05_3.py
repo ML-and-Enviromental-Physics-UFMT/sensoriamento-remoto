@@ -8,9 +8,8 @@ def parse_gcp(gcpfile):
         for i in range(6):
             line =f.readline()
         while line:
-            pts.append(list(map(eval,line.split())))
+            pts.append(list(map(float,line.split())))
             line = f.readline()
-        f.close()
     pts = np.array(pts)
     return (pts[:,:2],pts[:,2:])
 def main():
@@ -25,9 +24,10 @@ def main():
     for i in range(n):
         A[2*i,:] =   [pts2[i,0],-pts2[i,1],1,0]
         A[2*i+1,:] = [pts2[i,1], pts2[i,0],0,1]
-    result = np.linalg.lstsq(A,y,rcond=-1)
+    result = np.linalg.lstsq(A,y,rcond=None)
     a,b,x0,y0 = result[0]
-    RMS = np.sqrt(result[1]/n)[0]
+    residual_ss = float(result[1][0]) if result[1].size else float(np.sum((A @ result[0] - y) ** 2))
+    RMS = np.sqrt(residual_ss / n)
     print ('RST transformation:')
     print (np.array([[a,-b,x0],[b,a,y0],[0,0,1]]) )
     print ('RMS: %f'%RMS)
