@@ -33,14 +33,14 @@ class RepositoryStructureTests(unittest.TestCase):
                 if not isinstance(target, ast.Name):
                     continue
                 name = target.id
-                if name not in {'REPO', 'repo', '_HERE', '_DEFAULT', 'EXEMPLO', 'default_tif'}:
+                if name not in {'REPO', 'repo', '_HERE', '_DEFAULT', 'ASTER', '_FALLBACK_ASTER', 'default_tif'}:
                     continue
                 value = eval(compile(ast.Expression(statement.value), str(path), 'eval'), scope)
                 scope[name] = value
                 if name in {'REPO', 'repo'}:
                     with self.subTest(file=path.relative_to(ROOT), variable=name):
                         self.assertEqual(value, ROOT)
-                if name in {'_DEFAULT', 'EXEMPLO', 'default_tif'}:
+                if name in {'_DEFAULT', 'ASTER', '_FALLBACK_ASTER', 'default_tif'}:
                     with self.subTest(file=path.relative_to(ROOT), variable=name):
                         self.assertEqual(value, ROOT / 'data/exemplos/exemplo_sintetico.tif')
                         self.assertTrue(value.is_file())

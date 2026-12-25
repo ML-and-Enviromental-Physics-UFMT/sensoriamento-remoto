@@ -14,9 +14,9 @@ def main():
     algorithm = 1
     for option, value in options:
         if option == '-b':
-            b = eval(value)
+            b = int(value)
         elif option == '-a':
-            algorithm = eval(value)
+            algorithm = int(value)
     gdal.AllRegister()
     infile = args[0]
     path = os.path.dirname(infile)
@@ -26,16 +26,25 @@ def main():
     cols = inDataset.RasterXSize
     rows = inDataset.RasterYSize
     rasterBand = inDataset.GetRasterBand(b)
-    band = rasterBand.ReadAsArray(0,0,cols,rows) \
-                                 .astype(np.uint8)
+    raw = rasterBand.ReadAsArray(0,0,cols,rows)
+    if raw.dtype == np.uint8:
+        band = raw
+    else:
+        lo, hi = np.percentile(raw, (2, 98))
+        if hi <= lo:
+            lo, hi = float(np.min(raw)), float(np.max(raw))
+        if hi <= lo:
+            band = np.zeros(raw.shape, dtype=np.uint8)
+        else:
+            band = (np.clip((raw - lo) / (hi - lo), 0.0, 1.0) * 255).astype(np.uint8)
     if algorithm==1:
     #   corner detection, window size 7x7
         result = cv.cornerMinEigenVal(band, 7)
-        outfile = path+'/'+root+'_corner'+ext
+        outfile = os.path.join(path, root+'_corner'+ext)
     else:
     #   edge detection, window size 7x7
         result = cv.Canny(band,50,150)
-        outfile = path+'/'+root+'_canny'+ext
+        outfile = os.path.join(path, root+'_canny'+ext)
     #  write to disk
     driver = inDataset.GetDriver()
     outDataset = driver.Create(outfile,

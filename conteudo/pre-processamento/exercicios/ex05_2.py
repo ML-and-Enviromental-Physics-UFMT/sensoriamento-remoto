@@ -12,7 +12,7 @@ def main():
     b = 1
     for option, value in options:
         if option == '-b':
-            b = eval(value)
+            b = int(value)
     gdal.AllRegister()
     infile = args[0]
     #  read band of an MS image
@@ -20,12 +20,24 @@ def main():
     cols = inDataset.RasterXSize
     rows = inDataset.RasterYSize
     rasterBand = inDataset.GetRasterBand(b)
-    band = np.uint8(rasterBand
-                    .ReadAsArray(0,0,cols,rows))
+    raw = rasterBand.ReadAsArray(0,0,cols,rows)
+    if raw.dtype == np.uint8:
+        band = raw
+    else:
+        lo, hi = np.percentile(raw, (2, 98))
+        if hi <= lo:
+            lo, hi = float(np.min(raw)), float(np.max(raw))
+        if hi <= lo:
+            band = np.zeros(raw.shape, dtype=np.uint8)
+        else:
+            band = (np.clip((raw - lo) / (hi - lo), 0.0, 1.0) * 255).astype(np.uint8)
     #  find significant contours
     edges = cv.Canny(band, 20, 80)
     contours,hierarchy = cv.findContours(edges,\
              cv.RETR_LIST,cv.CHAIN_APPROX_NONE)
+    if hierarchy is None or len(contours) == 0:
+        print('Nenhum contorno encontrado.')
+        return
     #  determine Hu moments
     num_contours = len(hierarchy[0])
     hus = np.zeros((num_contours,7),dtype=np.float32)

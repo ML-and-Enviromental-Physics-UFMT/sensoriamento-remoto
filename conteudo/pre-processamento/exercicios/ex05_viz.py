@@ -8,6 +8,7 @@ sem duplicar o TIF de ~34 MB.
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -16,42 +17,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+repo = Path(__file__).resolve().parents[3]
+if str(repo) not in sys.path:
+    sys.path.insert(0, str(repo))
 
-def read_band(path: str | Path, band: int = 1) -> np.ndarray:
-    path = Path(path)
-    try:
-        import rasterio
-
-        with rasterio.open(path) as ds:
-            return ds.read(band).astype(np.float64)
-    except Exception:
-        pass
-    try:
-        from osgeo import gdal
-        from osgeo.gdalconst import GA_ReadOnly
-
-        gdal.AllRegister()
-        ds = gdal.Open(str(path), GA_ReadOnly)
-        if ds is None:
-            raise RuntimeError(f"GDAL não abriu: {path}")
-        arr = ds.GetRasterBand(band).ReadAsArray().astype(np.float64)
-        ds = None
-        return arr
-    except Exception:
-        pass
-    try:
-        import tifffile
-
-        data = tifffile.imread(str(path))
-        if data.ndim == 2:
-            return data.astype(np.float64)
-        if data.shape[0] < data.shape[-1]:
-            return data[band - 1].astype(np.float64)
-        return data[:, :, band - 1].astype(np.float64)
-    except Exception as exc:
-        raise ImportError(
-            "Instale rasterio, GDAL (osgeo) ou tifffile para ler o GeoTIFF."
-        ) from exc
+from study_utils.io import read_band
 
 
 def to_uint8(band: np.ndarray) -> np.ndarray:
@@ -70,7 +40,6 @@ def stretch_display(arr: np.ndarray) -> np.ndarray:
 
 
 def main():
-    repo = Path(__file__).resolve().parents[3]
     default_tif = (
         repo
         / "data" / "exemplos"

@@ -46,15 +46,21 @@ def main():
     import auxil.auxil1 as auxil
     import em
 
+    gdal.UseExceptions()
     infile1 = sys.argv[1]
     infile2 = sys.argv[2]
-    inDataset = gdal.Open(infile1, GA_ReadOnly)
-    cols = inDataset.RasterXSize
-    rows = inDataset.RasterYSize
-    band = inDataset.GetRasterBand(min(4, inDataset.RasterCount))
+    inDataset1 = gdal.Open(infile1, GA_ReadOnly)
+    cols = inDataset1.RasterXSize
+    rows = inDataset1.RasterYSize
+    band = inDataset1.GetRasterBand(min(4, inDataset1.RasterCount))
     G1 = band.ReadAsArray(0, 0, cols, rows).flatten()
-    inDataset = gdal.Open(infile2, GA_ReadOnly)
-    band = inDataset.GetRasterBand(min(4, inDataset.RasterCount))
+    inDataset2 = gdal.Open(infile2, GA_ReadOnly)
+    if inDataset2.RasterXSize != cols or inDataset2.RasterYSize != rows:
+        raise SystemExit(
+            f"Dimensões incompatíveis: {infile1} ({rows}x{cols}) vs "
+            f"{infile2} ({inDataset2.RasterYSize}x{inDataset2.RasterXSize})."
+        )
+    band = inDataset2.GetRasterBand(min(4, inDataset2.RasterCount))
     G2 = band.ReadAsArray(0, 0, cols, rows).flatten()
 
     G = np.zeros((rows * cols, 2))
@@ -78,9 +84,9 @@ def main():
         frozen = np.where(np.abs(pcs[:, 1]) < sigma)[0]
         U[0, frozen] = 1.0
         U[1, frozen] = 0.0
-        for j in range(2):
-            U[j, :] = U[j, :] / np.sum(U, 0)
+        U /= np.sum(U, axis=0, keepdims=True)
         U = em.em(G, U, 0, 0, rows, cols, unfrozen=unfrozen)[0]
+        cpm = auxil.Cpm(2)
         cpm.update(G, U[0, :])
         cov = cpm.covariance()
         eivs, w = np.linalg.eigh(cov)

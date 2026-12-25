@@ -13,21 +13,19 @@ def pca(infile, outfile):
     bands = inDataset.RasterCount
     #  data matrix
     G = np.zeros((rows*cols,bands))
-    k = 0                                   
     for b in range(bands):
         band = inDataset.GetRasterBand(b+1)
         tmp = band.ReadAsArray(0,0,cols,rows).ravel()
         G[:, b] = tmp - np.mean(tmp)
     #  covariance matrix
-    C = np.mat(G).T*np.mat(G)/(cols*rows-1)   
+    C = (G.T @ G) / (cols * rows - 1)
     #  diagonalize
-    lams,U = np.linalg.eigh(C)  
+    lams, U = np.linalg.eigh(C)
     #  sort
     idx = np.argsort(lams)[::-1]
-    lams = lams[idx]
     U = U[:, idx]
     #  project
-    PCs = np.reshape(np.array(G*U),(rows,cols,bands))   
+    PCs = np.reshape(G @ U, (rows, cols, bands))
     #  write to disk
     if outfile:
         driver = gdal.GetDriverByName('Gtiff')   

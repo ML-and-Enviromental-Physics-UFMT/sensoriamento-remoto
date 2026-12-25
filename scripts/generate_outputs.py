@@ -69,8 +69,8 @@ def main() -> None:
             print(f"skip (exists): {rgb_path.name}")
         else:
             # bands 3,2,1 as R,G,B (1-based) — common VNIR false-color style
-            r = _stretch01(bands[2] if n_bands > 2 else bands[0])
-            g = _stretch01(bands[1] if n_bands > 1 else bands[0])
+            r = _stretch01(bands[2])
+            g = _stretch01(bands[1])
             b = _stretch01(bands[0])
             rgb = np.dstack([r, g, b])
             fig, ax = plt.subplots(figsize=(7, 7))

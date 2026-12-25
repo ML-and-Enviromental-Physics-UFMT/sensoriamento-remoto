@@ -22,7 +22,8 @@ def disp(infile, n):
     band = image[n-1, :, :]
     mn = np.amin(band)
     mx = np.amax(band)
-    plt.imshow((band-mn)/(mx-mn), cmap='gray')
+    scaled = np.zeros_like(band, dtype=float) if mx <= mn else (band - mn) / (mx - mn)
+    plt.imshow(scaled, cmap='gray')
     plt.show()                        
 
 if __name__ == '__main__':

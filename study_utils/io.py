@@ -42,7 +42,8 @@ def read_raster(
     array : ndarray
         Shape ``(bands, rows, cols)`` if multi-band, else ``(rows, cols)``.
     transform : tuple or None
-        Affine geotransform when available (GDAL/rasterio); else None.
+        Affine geotransform in GDAL order ``(c, a, b, f, d, e)`` when available;
+        else None.
     projection : str or None
         WKT / CRS string when available; else None.
 
@@ -58,7 +59,7 @@ def read_raster(
 
         with rasterio.open(path) as ds:
             data = ds.read()  # (bands, rows, cols)
-            transform = tuple(ds.transform)[:6] if ds.transform else None
+            transform = ds.transform.to_gdal() if ds.transform else None
             projection = ds.crs.to_wkt() if ds.crs else None
         if data.shape[0] == 1:
             data = data[0]
@@ -73,15 +74,14 @@ def read_raster(
 
         gdal.UseExceptions()
         ds = gdal.Open(str(path), GA_ReadOnly)
-        if ds is None:
-            raise RuntimeError(f"GDAL failed to open: {path}")
         bands = ds.RasterCount
-        rows, cols = ds.RasterYSize, ds.RasterXSize
         if bands == 1:
-            data = ds.GetRasterBand(1).ReadAsArray().astype(np.float64)
+            data = np.asarray(ds.GetRasterBand(1).ReadAsArray())
         else:
-            data = np.zeros((bands, rows, cols), dtype=np.float64)
-            for b in range(bands):
+            first = np.asarray(ds.GetRasterBand(1).ReadAsArray())
+            data = np.empty((bands, *first.shape), dtype=first.dtype)
+            data[0] = first
+            for b in range(1, bands):
                 data[b] = ds.GetRasterBand(b + 1).ReadAsArray()
         transform = ds.GetGeoTransform()
         projection = ds.GetProjection() or None
@@ -94,14 +94,72 @@ def read_raster(
     try:
         import tifffile
 
-        data = tifffile.imread(str(path))
-        # tifffile often returns (rows, cols, bands) or (rows, cols)
-        if data.ndim == 3 and data.shape[-1] <= 20:
-            # assume channels-last → band-first
+        with tifffile.TiffFile(str(path)) as tif:
+            series = tif.series[0]
+            data = np.asarray(series.asarray())
+            axes = series.axes
+        if data.ndim == 3 and axes[-1] in ("S", "C"):
             data = np.moveaxis(data, -1, 0)
-        return np.asarray(data), None, None
+        return data, None, None
     except ImportError as exc:
         raise ImportError(
             "Need rasterio, GDAL (osgeo), or tifffile to read rasters. "
             "Install via conda (environment.yml) or pip (requirements.txt)."
+        ) from exc
+
+
+def load_raster(path: PathLike) -> np.ndarray:
+    """Read a raster as float64 with guaranteed 3D shape ``(bands, rows, cols)``."""
+    data, _, _ = read_raster(path)
+    arr = np.asarray(data, dtype=np.float64)
+    if arr.ndim == 2:
+        return arr[np.newaxis, ...]
+    return arr
+
+
+def read_band(path: PathLike, band: int = 1) -> np.ndarray:
+    """Read a single 1-based raster band as float64 ``(rows, cols)``."""
+    if band < 1:
+        raise IndexError(f"Band index must be >= 1, got {band}")
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Raster not found: {path}")
+
+    try:
+        import rasterio
+
+        with rasterio.open(path) as ds:
+            return ds.read(band).astype(np.float64)
+    except ImportError:
+        pass
+
+    try:
+        from osgeo import gdal
+        from osgeo.gdalconst import GA_ReadOnly
+
+        gdal.UseExceptions()
+        ds = gdal.Open(str(path), GA_ReadOnly)
+        arr = ds.GetRasterBand(band).ReadAsArray().astype(np.float64)
+        ds = None
+        return arr
+    except ImportError:
+        pass
+
+    try:
+        import tifffile
+
+        with tifffile.TiffFile(str(path)) as tif:
+            series = tif.series[0]
+            data = np.asarray(series.asarray())
+            axes = series.axes
+        if data.ndim == 2:
+            if band != 1:
+                raise IndexError(f"Band {band} out of range for single-band raster")
+            return data.astype(np.float64)
+        if data.ndim == 3 and axes[-1] in ("S", "C"):
+            return data[:, :, band - 1].astype(np.float64)
+        return data[band - 1].astype(np.float64)
+    except ImportError as exc:
+        raise ImportError(
+            "Instale rasterio, GDAL (osgeo) ou tifffile para ler o GeoTIFF."
         ) from exc
